@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, Length, Min } from 'class-validator'
+import { IsNotEmpty, IsOptional, IsString, Length, Min, MinLength } from 'class-validator'
 
 export class UpdateProductDTO{
     @IsOptional()
@@ -7,6 +7,12 @@ export class UpdateProductDTO{
     @Length(2,150)
     title?:string;
 
+    @IsString()
+    @IsOptional()
+    @MinLength(5)
+    description:string;
+
+    
     @IsOptional()
     @IsNotEmpty()
     @Min(0)
