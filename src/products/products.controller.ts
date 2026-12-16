@@ -1,15 +1,24 @@
-import { Controller,Get, Post , Body, Param,
-         Put, Delete, ParseIntPipe,} from "@nestjs/common";
+import {
+   Controller, Get, Post, Body, Param,
+   Put, Delete, ParseIntPipe,
+   UseGuards,
+   Query,
+} from "@nestjs/common";
 import { CreateProductDto } from "./dtos/create-product.dto";
 import { UpdateProductDTO } from "./dtos/update-product.dto";
 import { ProductsService } from "./products.service";
+import { AuthRolesGuard } from "../users/guards/auth-roles.guard";
+import { CurrentUser } from "../users/decorators/current-user.decorator";
+import type { JWTPayloadType } from "../utils/types";
+import { Roles } from "../users/decorators/user-role.decorator";
+import { UserType } from "../utils/enums";
 
 
 
 @Controller("api/products/")
-export class ProductsController{
+export class ProductsController {
 
-   constructor(private readonly productsService:ProductsService){}
+   constructor(private readonly productsService: ProductsService) { }
    /*
    you can use this way ^ or this way v
     private productsService: ProductsService;
@@ -17,34 +26,42 @@ export class ProductsController{
       this.productsService = productsService;
     }
     */
-    // POST: ~/api/products
-    @Post()
-    public createNewProduct(@Body()
-     body:CreateProductDto){
-       
-        return this.productsService.createProduct(body);
+   // POST: ~/api/products
+   @Post()
+   @Roles(UserType.ADMIN)
+   @UseGuards(AuthRolesGuard)
+   public createNewProduct(@CurrentUser() payLoad: JWTPayloadType, @Body() body: CreateProductDto) {
+      return this.productsService.createProduct(payLoad.id, body);
+   }
 
-    }
+   //GET: ~/api/products
+   @Get()
+   public getAllProducts(
+      @Query('title') title: string,
+      @Query('minPrice') minPrice:string,
+      @Query('maxPrice') maxPrice:string
 
-    //GET: ~/api/products
-    @Get()
-    public getAllProducts(){
-       return this.productsService.getAll();
-    }
-    //GET: ~/api/products/:id
+   ) {
+      return this.productsService.getAll(title,minPrice,maxPrice);
+   }
+   //GET: ~/api/products/:id
 
-    @Get(":id")
-    public getSingleProduct(@Param("id", ParseIntPipe) id:number){
-       return this.productsService.getOneBy(id);
-    }
+   @Get(":id")
+   public getSingleProduct(@Param("id", ParseIntPipe) id: number) {
+      return this.productsService.getOneBy(id);
+   }
 
-    @Put(":id")
-    public updateSingleProduct(@Param("id", ParseIntPipe) id:number, @Body() body:UpdateProductDTO){
-        return this.productsService.updateOneBy(id,body);
-    }
+   @Put(":id")
+   @Roles(UserType.ADMIN)
+   @UseGuards(AuthRolesGuard)
+   public updateSingleProduct(@Param("id", ParseIntPipe) id: number, @Body() body: UpdateProductDTO) {
+      return this.productsService.updateOneBy(id, body);
+   }
 
-    @Delete(":id")
-    public deleteSingleProduct(@Param("id", ParseIntPipe) id:number){
-       return this.productsService.delete(id);
-    }
+   @Delete(":id")
+   @Roles(UserType.ADMIN)
+   @UseGuards(AuthRolesGuard)
+   public deleteSingleProduct(@Param("id", ParseIntPipe) id: number) {
+      return this.productsService.delete(id);
+   }
 }

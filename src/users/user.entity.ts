@@ -5,6 +5,7 @@ import { Product } from "../products/product.entity";
 import { Review } from "../reviews/review.entity";
 
 import { UserType } from "../utils/enums";
+import { Exclude } from "class-transformer";
 
 @Entity({name:"users"})
 export class User {
@@ -18,6 +19,7 @@ export class User {
     email: string;
 
     @Column()
+    @Exclude()
     password: string;
 
     @Column({type:'enum', enum:UserType,default:UserType.NORMAL_USER})
@@ -32,6 +34,9 @@ export class User {
     @UpdateDateColumn({ type: 'timestamp', default: () => CURRENT_TIMESTAMP, onUpdate: CURRENT_TIMESTAMP })
     updatedAt: Date;
 
+    @Column({type:'varchar',nullable:true,default:null})
+    profileImage:string | null;
+    
     @OneToMany(()=>Product, (product)=>product.user)
     products: Product[];
 

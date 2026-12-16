@@ -1,19 +1,24 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
 import { Repository } from "typeorm";
 import { User } from "./user.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { RegisterDto } from "./dtos/register.dto";
 import * as bcrypt from 'bcryptjs';
 import { LoginDto } from "./dtos/login.dto";
-import { JwtService } from "@nestjs/jwt";
-import { AccessTokenType, JWTPayloadType } from "../utils/types";
+import type { AccessTokenType, JWTPayloadType } from "../utils/types";
+import { UpdateUserDto } from "./dtos/update-user.dto";
+import { UserType } from "../utils/enums";
+import { AuthProvider } from "./auth.provider";
+import { join } from "path";
+import { unlinkSync } from "fs";
 
 @Injectable()
 export class UsersService {
 
     constructor(
         @InjectRepository(User) private readonly userRepository: Repository<User>,
-        private readonly jwtService:JwtService
+        private readonly authProvider:AuthProvider
+
     ) { }
 
 
@@ -22,25 +27,8 @@ export class UsersService {
      * @param registerDto data for creating new user
      * @returns JWT (access token)
      */
-    public async register(registerDto: RegisterDto):Promise<AccessTokenType> {
-
-        const { email, username, password } = registerDto;
-
-        const userFromDb = await this.userRepository.findOne({ where: { email } });
-        const usernameFromDb = await this.userRepository.findOne({ where: { username } });
-        if (userFromDb) throw new BadRequestException('Email already used !');
-
-        const salt = await bcrypt.genSalt(10);
-        const hashPassword = await bcrypt.hash(password,salt);
-
-        let newUser = this.userRepository.create({ email, username, password: hashPassword });
-        newUser = await this.userRepository.save(newUser);
-        
-        const payload:JWTPayloadType = {id:newUser.id , userType:newUser.userType};
-
-        const accessToken = await this.generateJWT(payload);
-
-        return {accessToken};
+    public async register(registerDto: RegisterDto): Promise<AccessTokenType> {
+        return this.authProvider.register(registerDto);
     }
 
     /**
@@ -48,26 +36,95 @@ export class UsersService {
      * @param loginDto data for log into user account 
      * @returns JWT (Acces token)
      */
-    public async login(loginDto:LoginDto):Promise<AccessTokenType>{
-        const {email , password} = loginDto;
-        const user = await this.userRepository.findOne({where:{email}});
-        if(!user) throw new BadRequestException("Wrong email or password");
-        const isPasswordMatched = await bcrypt.compare(password,user.password);
-        if(!isPasswordMatched) throw new BadRequestException("Wrong email or password");
-
-        const payload:JWTPayloadType = {id:user.id , userType: user.userType};
-        const accessToken = await this.generateJWT(payload);
-        
-        return{accessToken} ;
-
+    public async login(loginDto: LoginDto): Promise<AccessTokenType> {
+        return this.authProvider.login(loginDto);
     }
 
     /**
-     * Generate json web Token
-     * @param payload  JWT payload
-     * @returns token
+     * Get current user by Id
+     * @param id Id of the logged user 
+     * @returns user from the database
      */
-    private generateJWT(payload:JWTPayloadType) : Promise<string>{
-        return this.jwtService.signAsync(payload);
+    public async getCurrentUser(id: number): Promise<User> {
+        const user = await this.userRepository.findOne({ where: { id } })
+        if (!user) throw new BadRequestException('User not found');
+        return user;
+    }
+
+    /**
+     * Get all users from the database 
+     * @returns collection of users
+     */
+    public getAll(): Promise<User[]> {
+        return this.userRepository.find()
+    }
+
+
+    /**
+     * Update the user password or user name 
+     * @param id The id of the logged in user
+     * @param updateUserDto the data for updateing the user
+     * @returns updated user from the database
+     */
+    public async Update(id: number, updateUserDto: UpdateUserDto) {
+        const { username, password } = updateUserDto;
+        const user = await this.userRepository.findOne({ where: { id } });
+        if (!user) throw new BadRequestException("User not found");
+
+        user.username = username ?? user.username;
+        if (password) {
+            const salt = await bcrypt.genSalt(10);
+            user.password = await this.authProvider.hashPassword(password)
+        }
+
+        return this.userRepository.save(user);
+    }
+
+    /**
+     * Delete user 
+     * @param id id of the user 
+     * @param payload JWTPayload
+     * @returns success message
+     */
+    public async delete(id:number,payload:JWTPayloadType){
+        const user = await this.getCurrentUser(id);
+        if(user.id === payload?.id || payload.userType === UserType.ADMIN )
+        {
+            await this.userRepository.remove(user);
+            return {message:"User has been deleted successfully"};
+        }
+        throw new ForbiddenException("Access denied, You are not allowed")
+    }
+
+    /**
+     * Set profile image
+     * @param userId Id of the current logged user
+     * @param newProfileImage profile image name which is saved in the uploads file
+     * @returns The user from database 
+     */
+    public async setProfileImage(userId:number ,newProfileImage:string){
+        const user = await this.getCurrentUser(userId);
+        if(user.profileImage === null){
+            user.profileImage = newProfileImage;
+        }else{
+            await this.removeProfileImage(userId)
+            user.profileImage = newProfileImage
+        }
+        
+        return this.userRepository.save(user);
+    }
+    /**
+     * Remove profile pricture by: 1-delete the image from users folder 2-set user.profileImage with ""
+     * @param userId the logged in user
+     * @returns the update user from the database 
+     */
+    public async removeProfileImage(userId:number){
+        const user = await this.getCurrentUser(userId);
+        if(user.profileImage === null) 
+            throw new BadRequestException("There is no profile image!");
+        const imagePath = join(process.cwd(),`./images/users/${user.profileImage}`)
+        unlinkSync(imagePath);
+        user.profileImage = null;
+        return this.userRepository.save(user);
     }
 }
