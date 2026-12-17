@@ -8,12 +8,16 @@ import { ConfigService } from "@nestjs/config";
 import { AuthProvider } from "./auth.provider";
 import { MulterModule } from "@nestjs/platform-express";
 import { diskStorage } from "multer";
+import { MailModule } from "../mail/mail.module";
+import { MailService } from "../mail/mail.service";
 
 @Module({
     controllers: [UsersController],
     providers: [UsersService,AuthProvider],
     exports:[UsersService],
-    imports: [TypeOrmModule.forFeature([User]),
+    imports: [
+        MailModule
+        ,TypeOrmModule.forFeature([User]),
     JwtModule.registerAsync({
         global: true,
         inject:[ConfigService],

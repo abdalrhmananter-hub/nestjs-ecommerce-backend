@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, RequestTimeoutException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "./user.entity";
 import { Repository } from "typeorm";
@@ -7,6 +7,8 @@ import { RegisterDto } from "./dtos/register.dto";
 import { AccessTokenType, JWTPayloadType } from "../utils/types";
 import { LoginDto } from "./dtos/login.dto";
 import * as bcrypt from 'bcryptjs';
+import { MailService } from "../mail/mail.service";
+
 
 @Injectable()
 export class AuthProvider {
@@ -14,6 +16,7 @@ export class AuthProvider {
     constructor(
         @InjectRepository(User) private readonly userRepository: Repository<User>,
         private readonly jwtService: JwtService,
+        private readonly mailService : MailService
     ) { }
 
     /**
@@ -23,7 +26,7 @@ export class AuthProvider {
          */
     public async register(registerDto: RegisterDto): Promise<AccessTokenType> {
 
-        const { email, username, password } = registerDto;
+        const { email, username, password , userType } = registerDto;
 
         const userFromDb = await this.userRepository.findOne({ where: { email } });
         const usernameFromDb = await this.userRepository.findOne({ where: { username } });
@@ -32,13 +35,13 @@ export class AuthProvider {
 
         const hashPassword = await this.hashPassword(password);
 
-        let newUser = this.userRepository.create({ email, username, password: hashPassword });
+        let newUser = this.userRepository.create({ email, username, userType, password: hashPassword });
         newUser = await this.userRepository.save(newUser);
 
         const payload: JWTPayloadType = { id: newUser.id, userType: newUser.userType };
 
         const accessToken = await this.generateJWT(payload);
-
+       
         return { accessToken };
     }
 
@@ -56,7 +59,8 @@ export class AuthProvider {
 
         const payload: JWTPayloadType = { id: user.id, userType: user.userType };
         const accessToken = await this.generateJWT(payload);
-
+        
+        this.mailService.sendLogInEmail(user.email);
         return { accessToken };
 
     }

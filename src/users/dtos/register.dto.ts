@@ -1,4 +1,5 @@
-import { IsEmail, IsNotEmpty, IsString, Length, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Length, MaxLength, MinLength } from "class-validator";
+import { UserType } from "../../utils/enums";
 
 export class RegisterDto{
 
@@ -11,6 +12,10 @@ export class RegisterDto{
     @MinLength(6)
     @IsNotEmpty()
     password:string;
+
+    @IsEnum(UserType)
+    @IsOptional()
+    userType?:UserType = UserType.NORMAL_USER;
 
     @IsString()
     @IsNotEmpty()
