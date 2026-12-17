@@ -8,7 +8,8 @@ import { AccessTokenType, JWTPayloadType } from "../utils/types";
 import { LoginDto } from "./dtos/login.dto";
 import * as bcrypt from 'bcryptjs';
 import { MailService } from "../mail/mail.service";
-
+import { randomBytes } from "node:crypto"
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class AuthProvider {
@@ -16,7 +17,8 @@ export class AuthProvider {
     constructor(
         @InjectRepository(User) private readonly userRepository: Repository<User>,
         private readonly jwtService: JwtService,
-        private readonly mailService : MailService
+        private readonly mailService: MailService,
+        private readonly config:ConfigService
     ) { }
 
     /**
@@ -24,9 +26,9 @@ export class AuthProvider {
          * @param registerDto data for creating new user
          * @returns JWT (access token)
          */
-    public async register(registerDto: RegisterDto): Promise<AccessTokenType> {
+    public async register(registerDto: RegisterDto) {
 
-        const { email, username, password , userType } = registerDto;
+        const { email, username, password, userType } = registerDto;
 
         const userFromDb = await this.userRepository.findOne({ where: { email } });
         const usernameFromDb = await this.userRepository.findOne({ where: { username } });
@@ -35,14 +37,19 @@ export class AuthProvider {
 
         const hashPassword = await this.hashPassword(password);
 
-        let newUser = this.userRepository.create({ email, username, userType, password: hashPassword });
+        let newUser = this.userRepository.create({
+            email,
+            username,
+            userType,
+            password: hashPassword,
+            verificationToken:randomBytes(32).toString('hex')
+
+        });
         newUser = await this.userRepository.save(newUser);
+        const link = this.generateLink(newUser.id,newUser.verificationToken);
+        await this.mailService.sendVerifyEmailTemplate(email,link);
 
-        const payload: JWTPayloadType = { id: newUser.id, userType: newUser.userType };
-
-        const accessToken = await this.generateJWT(payload);
-       
-        return { accessToken };
+        return { message:'Verification token has been sent to your email, please verify your email address' };
     }
 
     /**
@@ -50,17 +57,28 @@ export class AuthProvider {
      * @param loginDto data for log into user account 
      * @returns JWT (Acces token)
      */
-    public async login(loginDto: LoginDto): Promise<AccessTokenType> {
+    public async login(loginDto: LoginDto) {
         const { email, password } = loginDto;
         const user = await this.userRepository.findOne({ where: { email } });
         if (!user) throw new BadRequestException("Wrong email or password");
         const isPasswordMatched = await bcrypt.compare(password, user.password);
         if (!isPasswordMatched) throw new BadRequestException("Wrong email or password");
 
+        if(!user.isAccountVerified){
+            let verificationToken = user.verificationToken;
+            if(!verificationToken){
+                user.verificationToken = randomBytes(32).toString('hex');
+                const result = await this.userRepository.save(user);
+                verificationToken = result.verificationToken;
+            }
+            const link = this.generateLink(user.id,verificationToken);
+            await this.mailService.sendVerifyEmailTemplate(email,link)
+            return {message:'Verification token has been sent to your email, please verify your email address'}
+        }
+
         const payload: JWTPayloadType = { id: user.id, userType: user.userType };
         const accessToken = await this.generateJWT(payload);
-        
-        this.mailService.sendLogInEmail(user.email);
+
         return { accessToken };
 
     }
@@ -82,6 +100,13 @@ export class AuthProvider {
         */
     private generateJWT(payload: JWTPayloadType): Promise<string> {
         return this.jwtService.signAsync(payload);
+    }
+
+    /**
+     * Generate Email verification link
+     */
+    private generateLink(userId:number , verificationToken:string | null){
+        return `${this.config.get<string>("DOMAIN")}/api/users/verify-email/${userId}/${verificationToken}`
     }
 
 }

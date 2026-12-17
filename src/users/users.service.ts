@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Repository } from "typeorm";
 import { User } from "./user.entity";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -27,7 +27,7 @@ export class UsersService {
      * @param registerDto data for creating new user
      * @returns JWT (access token)
      */
-    public async register(registerDto: RegisterDto): Promise<AccessTokenType> {
+    public async register(registerDto: RegisterDto) {
         return this.authProvider.register(registerDto);
     }
 
@@ -36,7 +36,7 @@ export class UsersService {
      * @param loginDto data for log into user account 
      * @returns JWT (Acces token)
      */
-    public async login(loginDto: LoginDto): Promise<AccessTokenType> {
+    public async login(loginDto: LoginDto) {
         return this.authProvider.login(loginDto);
     }
 
@@ -126,5 +126,25 @@ export class UsersService {
         unlinkSync(imagePath);
         user.profileImage = null;
         return this.userRepository.save(user);
+    }
+
+
+    /**
+     * Verify email
+     * @param userId Id of the user from the link
+     * @param verificationToken Verificaiton token from the link
+     * @returns success message
+     */
+    public async verifyEmail(userId:number , verificationToken:string){
+        const user = await this.getCurrentUser(userId);
+        if(user.verificationToken === null) 
+            throw new NotFoundException("There is not verification token!");
+        if(user.verificationToken !== verificationToken)
+            throw new BadRequestException("Invalid Link");
+        user.isAccountVerified = true;
+        user.verificationToken = null;
+
+        await this.userRepository.save(user);
+        return{message:"Your email has been verified please login to your account."};
     }
 }
