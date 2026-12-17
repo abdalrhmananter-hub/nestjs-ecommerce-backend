@@ -21,14 +21,8 @@ export class MailService {
                 to: email,
                 from: 'no-reply@my-nestjs-app.com',
                 subject: `log in`,
-                html: `
-                        <div>
-                        <h2>Hi ${email}</h2>
-                        <p>
-                            You Logged in to your account in ${today.toDateString()} at ${today.toLocaleTimeString()}
-                        </p>
-                        </div>
-                        `
+                template: 'login',
+                context:{email,today}
             })
         } catch (error) {
             console.log(error);
