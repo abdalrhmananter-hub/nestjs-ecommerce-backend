@@ -14,6 +14,8 @@ import {diskStorage} from 'multer';
 import type {Express,Response} from 'express'
 import { ForgotPasswordDto } from "./dtos/forgot-password.dto";
 import { ResetPasswordDto } from "./dtos/reset-password.dto";
+import { ApiConsumes,ApiBody, } from "@nestjs/swagger";
+import { ImageUploadDto } from "./dtos/image-upload.dto";
 
 
 @Controller("api/users")
@@ -72,6 +74,8 @@ export class UsersController {
     @Post('upload-image')
     @UseGuards(AuthGuard)
     @UseInterceptors(FileInterceptor('user-image'))
+    @ApiConsumes("multipart/form-data")
+    @ApiBody({type:ImageUploadDto, description:"Profile Image"})
     public uploadProfileImage(
         @CurrentUser() payload:JWTPayloadType,
         @UploadedFile() file:Express.Multer.File)
