@@ -7,10 +7,11 @@ import { Product } from './products/product.entity';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { User } from './users/user.entity';
 import { Review } from './reviews/review.entity';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { UploadsModule } from './uploads/uploads.module';
 import { MailModule } from './mail/mail.module';
 import { LoggerMiddlware } from './utils/middlewares/logger.middleware';
+import {ThrottlerModule,ThrottlerGuard} from '@nestjs/throttler';
 
 @Module({
   imports: [ProductsModule,
@@ -39,11 +40,23 @@ import { LoggerMiddlware } from './utils/middlewares/logger.middleware';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env.${process.env.NODE_ENV}`
-    })],
+    }),
+    ThrottlerModule.forRoot([
+      {
+        ttl:10000, //10 seconds
+        limit: 3 // 3 requests every 10 seconds for a client
+      }
+    ])
+  
+  ],
     providers:[
       {
         provide:APP_INTERCEPTOR,
         useClass: ClassSerializerInterceptor
+      },
+      {
+        provide:APP_GUARD,
+        useClass:ThrottlerGuard
       }
     ]
 })

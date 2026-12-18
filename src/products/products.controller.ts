@@ -13,6 +13,7 @@ import type { JWTPayloadType } from "../utils/types";
 import { Roles } from "../users/decorators/user-role.decorator";
 import { UserType } from "../utils/enums";
 import { ApiTags,ApiQuery,ApiOperation, ApiResponse ,ApiSecurity } from "@nestjs/swagger";
+import { SkipThrottle, Throttle } from "@nestjs/throttler";
 
 
 
@@ -30,6 +31,7 @@ export class ProductsController {
     */
    // POST: ~/api/products
    @Post()
+   @Throttle({default:{limit:5 , ttl:10000}})
    @Roles(UserType.ADMIN)
    @UseGuards(AuthRolesGuard)
    @ApiSecurity('bearer')
@@ -75,6 +77,7 @@ export class ProductsController {
    //GET: ~/api/products/:id
 
    @Get(":id")
+   @SkipThrottle()
    public getSingleProduct(@Param("id", ParseIntPipe) id: number) {
       return this.productsService.getOneBy(id);
    }
