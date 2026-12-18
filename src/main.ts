@@ -1,7 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import {SwaggerModule,DocumentBuilder} from "@nestjs/swagger"
+import {SwaggerModule,DocumentBuilder} from "@nestjs/swagger";
+import helmet from 'helmet';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.useGlobalPipes(new ValidationPipe({
@@ -9,10 +11,17 @@ async function bootstrap() {
     forbidNonWhitelisted:true
   }))
 
+  //Apply middlewares 
+  app.use(helmet());
+
+
+  //Cors Policy
   app.enableCors({
     origin:"http://localhost:5000"
   })
 
+
+  //Swagger
   const swagger = new DocumentBuilder()
   .setTitle("Nestjs Ecommerce App - App API")
   .setDescription("The API Description")
@@ -23,12 +32,12 @@ async function bootstrap() {
   .addSecurity('bearer',{type:"http", scheme:'bearer'})
   .addBearerAuth()
   .build();
-
-
+  
   const documentation = SwaggerModule.createDocument(app,swagger);
   //http://localhost:3000/swagger
   SwaggerModule.setup("swagger",app,documentation);
 
+  //Runing the App
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap();
