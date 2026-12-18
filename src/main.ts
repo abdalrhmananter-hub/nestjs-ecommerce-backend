@@ -13,11 +13,18 @@ async function bootstrap() {
     origin:"http://localhost:5000"
   })
 
-  const swagger = new DocumentBuilder().setVersion("1.0").build();
+  const swagger = new DocumentBuilder()
+  .setTitle("Nestjs Ecommerce App - App API")
+  .setDescription("The API Description")
+  .addServer("http://localhost:3000")
+  .setTermsOfService("http://localhost:3000/terms-of-service")
+  .setLicense("MIT","https://google.com")
+  .setVersion("1.0")
+  .build();
   const documentation = SwaggerModule.createDocument(app,swagger);
   //http://localhost:3000/swagger
   SwaggerModule.setup("swagger",app,documentation);
-  
+
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap();

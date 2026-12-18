@@ -12,10 +12,12 @@ import { CurrentUser } from "../users/decorators/current-user.decorator";
 import type { JWTPayloadType } from "../utils/types";
 import { Roles } from "../users/decorators/user-role.decorator";
 import { UserType } from "../utils/enums";
+import { ApiTags } from "@nestjs/swagger";
 
 
 
 @Controller("api/products/")
+@ApiTags("Products Group")
 export class ProductsController {
 
    constructor(private readonly productsService: ProductsService) { }
