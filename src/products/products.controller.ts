@@ -12,7 +12,7 @@ import { CurrentUser } from "../users/decorators/current-user.decorator";
 import type { JWTPayloadType } from "../utils/types";
 import { Roles } from "../users/decorators/user-role.decorator";
 import { UserType } from "../utils/enums";
-import { ApiTags,ApiQuery,ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiTags,ApiQuery,ApiOperation, ApiResponse ,ApiSecurity } from "@nestjs/swagger";
 
 
 
@@ -32,6 +32,7 @@ export class ProductsController {
    @Post()
    @Roles(UserType.ADMIN)
    @UseGuards(AuthRolesGuard)
+   @ApiSecurity('bearer')
    public createNewProduct(@CurrentUser() payLoad: JWTPayloadType, @Body() body: CreateProductDto) {
       return this.productsService.createProduct(payLoad.id, body);
    }
@@ -81,6 +82,7 @@ export class ProductsController {
    @Put(":id")
    @Roles(UserType.ADMIN)
    @UseGuards(AuthRolesGuard)
+   @ApiSecurity('bearer')
    public updateSingleProduct(@Param("id", ParseIntPipe) id: number, @Body() body: UpdateProductDTO) {
       return this.productsService.updateOneBy(id, body);
    }
@@ -88,6 +90,7 @@ export class ProductsController {
    @Delete(":id")
    @Roles(UserType.ADMIN)
    @UseGuards(AuthRolesGuard)
+   @ApiSecurity('bearer')
    public deleteSingleProduct(@Param("id", ParseIntPipe) id: number) {
       return this.productsService.delete(id);
    }
