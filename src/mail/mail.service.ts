@@ -49,4 +49,25 @@ export class MailService {
             throw new RequestTimeoutException();
         }
     }
+
+
+    /**
+     * Sending reset password template
+     * @param email Email of the user
+     * @param resetPasswordlink link with the id of the user and reset password token
+     */
+    public async sendResetPasswordTemplate(email:string , resetPasswordlink:string) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                from: 'no-reply@my-nestjs-app.com',
+                subject: `Reset password`,
+                template: 'reset-password',
+                context:{resetPasswordlink}
+            })
+        } catch (error) {
+            console.log(error);
+            throw new RequestTimeoutException();
+        }
+    }
 }

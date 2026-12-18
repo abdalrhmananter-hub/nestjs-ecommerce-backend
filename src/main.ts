@@ -8,6 +8,10 @@ async function bootstrap() {
     whitelist:true,
     forbidNonWhitelisted:true
   }))
+
+  app.enableCors({
+    origin:"http://localhost:5000"
+  })
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap();

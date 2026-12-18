@@ -10,6 +10,7 @@ import * as bcrypt from 'bcryptjs';
 import { MailService } from "../mail/mail.service";
 import { randomBytes } from "node:crypto"
 import { ConfigService } from "@nestjs/config";
+import { ResetPasswordDto } from "./dtos/reset-password.dto";
 
 @Injectable()
 export class AuthProvider {
@@ -81,6 +82,56 @@ export class AuthProvider {
 
         return { accessToken };
 
+    }
+
+    /**
+     * Send reset password link to the email of the user
+     */
+    public async sendResetPasswordLink(email:string){
+        const user = await this.userRepository.findOne({where:{email}});
+        if(!user) throw new BadRequestException("user with given email doesn't exists");
+
+        user.resetPasswordToken = randomBytes(32).toString('hex');
+        const result = await this.userRepository.save(user);
+
+        const resetPasswordlink = `${this.config.get<string>("CLIENT_DOMIAN")}/reset-password/${user.id}/${result.resetPasswordToken}`;
+        await this.mailService.sendResetPasswordTemplate(email,resetPasswordlink);
+
+        return {message:"Password reset link sent to your email, please check your inbox"}
+    }
+
+
+    /**
+     * Get reset password link: perform validation or check on the link
+     */
+    public async getResetPasswordLink(userId:number,resetPasswordToken:string){
+        const user = await this.userRepository.findOne({where:{id:userId}});
+        if(!user) throw new BadRequestException("Invalid link - can't find the user");
+
+        if(user.resetPasswordToken === null || user.resetPasswordToken !== resetPasswordToken)
+            throw new BadRequestException("Invalid link - there is no token or the token");
+
+        return {message:"Valid link"}
+    }
+
+    /**
+     * Reset Password: change the password and set the resetPasswordToken to null again in the database
+     */
+    public async resetPassword(dto:ResetPasswordDto){
+        const {userId , newPassword, resetPasswordToken} = dto;
+
+         const user = await this.userRepository.findOne({where:{id:userId}});
+        if(!user) throw new BadRequestException("Invalid link");
+
+        if(user.resetPasswordToken === null || user.resetPasswordToken !== resetPasswordToken)
+            throw new BadRequestException("Invalid link");
+
+        const hashedPassword = await this.hashPassword(newPassword);
+        user.password = hashedPassword;
+        user.resetPasswordToken = null;
+        await this.userRepository.save(user);
+
+        return {message:'Password reset successfully, please login'}
     }
 
     /**

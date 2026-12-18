@@ -11,6 +11,7 @@ import { UserType } from "../utils/enums";
 import { AuthProvider } from "./auth.provider";
 import { join } from "path";
 import { unlinkSync } from "fs";
+import { ResetPasswordDto } from "./dtos/reset-password.dto";
 
 @Injectable()
 export class UsersService {
@@ -146,5 +147,33 @@ export class UsersService {
 
         await this.userRepository.save(user);
         return{message:"Your email has been verified please login to your account."};
+    }
+
+    /**
+     * sending reset password template
+     * @param email email of the user
+     * @returns a success message
+     */
+    public sendResetPassword(email:string){
+        return this.authProvider.sendResetPasswordLink(email);
+    }
+
+    /**
+     * Validate the reset password link
+     * @param userId user's id from the link
+     * @param resetPasswordToken reset password token from the link
+     * @returns a success message
+     */
+    public getResetPassword(userId:number,resetPasswordToken:string){
+        return this.authProvider.getResetPasswordLink(userId,resetPasswordToken);
+    }
+
+    /**
+     * Reset the password
+     * @param dto date for reseting the password
+     * @returns a success message
+     */
+    public resetPassword(dto:ResetPasswordDto){
+        return this.authProvider.resetPassword(dto);
     }
 }
