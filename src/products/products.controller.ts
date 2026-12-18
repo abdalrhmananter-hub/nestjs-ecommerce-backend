@@ -12,7 +12,7 @@ import { CurrentUser } from "../users/decorators/current-user.decorator";
 import type { JWTPayloadType } from "../utils/types";
 import { Roles } from "../users/decorators/user-role.decorator";
 import { UserType } from "../utils/enums";
-import { ApiTags } from "@nestjs/swagger";
+import { ApiTags,ApiQuery,ApiOperation, ApiResponse } from "@nestjs/swagger";
 
 
 
@@ -38,6 +38,31 @@ export class ProductsController {
 
    //GET: ~/api/products
    @Get()
+   @ApiOperation({summary:"Get a collection of porducts"})
+   @ApiResponse({status:200 , description:"Product fetched successfully"})
+   @ApiQuery({
+      name:"title",
+      required:false,
+      type:'string',
+      description:'Search based on product title'
+
+   })
+   @ApiQuery({
+      name:"minPrice",
+      required:false,
+      type:'string',
+      description:'Minmum price',
+      example:"10"
+
+   })
+   @ApiQuery({
+      name:"maxPrice",
+      required:false,
+      type:'string',
+      description:'Maximum price',
+      example:"200"
+
+   })
    public getAllProducts(
       @Query('title') title: string,
       @Query('minPrice') minPrice:string,
