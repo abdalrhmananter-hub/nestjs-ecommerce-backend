@@ -67,9 +67,9 @@ export class ProductsController {
 
    })
    public getAllProducts(
-      @Query('title') title: string,
-      @Query('minPrice') minPrice:string,
-      @Query('maxPrice') maxPrice:string
+      @Query('title') title?: string,
+      @Query('minPrice') minPrice?:string,
+      @Query('maxPrice') maxPrice?:string
 
    ) {
       return this.productsService.getAll(title,minPrice,maxPrice);
