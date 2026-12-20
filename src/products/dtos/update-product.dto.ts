@@ -12,7 +12,7 @@ export class UpdateProductDTO{
     @IsOptional()
     @MinLength(5)
     @ApiPropertyOptional()
-    description:string;
+    description?:string;
 
     
     @IsOptional()
