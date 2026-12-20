@@ -4,7 +4,6 @@ import { UpdateProductDTO } from "./dtos/update-product.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Product } from "./product.entity";
 import { Repository , Like ,Between } from "typeorm";
-import { ConfigService } from "@nestjs/config";
 import { UsersService } from "../users/users.service";
 
 
