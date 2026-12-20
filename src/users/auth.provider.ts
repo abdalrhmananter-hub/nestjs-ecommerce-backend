@@ -32,7 +32,6 @@ export class AuthProvider {
         const { email, username, password, userType } = registerDto;
 
         const userFromDb = await this.userRepository.findOne({ where: { email } });
-        const usernameFromDb = await this.userRepository.findOne({ where: { username } });
         if (userFromDb) throw new BadRequestException('Email already used !');
 
 
