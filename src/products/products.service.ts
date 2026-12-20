@@ -15,7 +15,7 @@ export class ProductsService {
     constructor(
         @InjectRepository(Product)
         private readonly productRepository: Repository<Product>,
-        private readonly config: ConfigService,
+        
         private readonly usersService:UsersService
     ){}
 
