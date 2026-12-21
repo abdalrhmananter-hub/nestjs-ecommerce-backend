@@ -12,6 +12,7 @@ import { UploadsModule } from './uploads/uploads.module';
 import { MailModule } from './mail/mail.module';
 import { LoggerMiddlware } from './utils/middlewares/logger.middleware';
 import {ThrottlerModule,ThrottlerGuard} from '@nestjs/throttler';
+import { dataSourceOptions } from '../db/data-source';
 
 @Module({
   imports: [ProductsModule,
@@ -19,23 +20,7 @@ import {ThrottlerModule,ThrottlerGuard} from '@nestjs/throttler';
     UploadsModule,
     UsersModule,
     MailModule,
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        return {
-          type: 'postgres',
-          database: config.get<string>('DB_DATABASE'),
-          username: config.get<string>('DB_USERNAME'),
-          password: config.get<string>('DB_PASSWORD'),
-          port: config.get<number>('DB_PORT'),
-          host: 'localhost',
-          synchronize: process.env.NODE_ENV != "production", //true, in dev only we will need to use .env 
-          entities: [Product,User,Review]
-        }
-
-      }
-
-    }),
+    TypeOrmModule.forRoot(dataSourceOptions),
 
     ConfigModule.forRoot({
       isGlobal: true,
@@ -70,3 +55,24 @@ export class AppModule implements NestModule {
       })
   }
 }
+
+
+
+/* LOCAL DATABASE */
+// {
+//       inject: [ConfigService],
+//       useFactory: (config: ConfigService) => {
+//         return {
+//           type: 'postgres',
+//           database: config.get<string>('DB_DATABASE'),
+//           username: config.get<string>('DB_USERNAME'),
+//           password: config.get<string>('DB_PASSWORD'),
+//           port: config.get<number>('DB_PORT'),
+//           host: 'localhost',
+//           synchronize: process.env.NODE_ENV != "production", //true, in dev only we will need to use .env 
+//           entities: [Product,User,Review]
+//         }
+
+//       }
+
+//     }
