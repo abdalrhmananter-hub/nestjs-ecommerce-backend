@@ -9,14 +9,15 @@ import { User } from "../src/users/user.entity";
 import { UserType } from "../src/utils/enums";
 import * as bcrypt from 'bcryptjs';
 import { APP_PIPE } from "@nestjs/core";
+import { response } from "express";
 
 
 describe("Products Controller (e2e)", () => {
     let app: INestApplication;
     let dataSource: DataSource;
     let productToSave: CreateProductDto[];
-    let accessToken :string;
-    let dto:CreateProductDto;
+    let accessToken: string;
+    let dto: CreateProductDto;
 
     beforeEach(async () => {
 
@@ -57,13 +58,13 @@ describe("Products Controller (e2e)", () => {
             .send({ email: "admin@email.com", password: "123456" });
         accessToken = body.accessToken;
 
-    })
+    });
 
     afterEach(async () => {
         await dataSource.createQueryBuilder().delete().from(Product).execute();
         await dataSource.createQueryBuilder().delete().from(User).execute();
         await app.close();
-    })
+    });
 
     //Post:~/api/products
     describe('POST', () => {
@@ -100,7 +101,7 @@ describe("Products Controller (e2e)", () => {
             ;
         })
 
-        it("should return 403 status code if Bearet token was not provided", async () => {
+        it("should return 401 status code if Bearet token was not provided", async () => {
             dto.price = -1;
             const response = await request(app.getHttpServer())
                 .post("/api/products")
@@ -109,12 +110,12 @@ describe("Products Controller (e2e)", () => {
             expect(response.status).toBe(401);
             ;
         })
-    })
+    });
 
     //GET:~/api/products
     describe('GET', () => {
-        beforeEach(async()=>{
-             await dataSource.createQueryBuilder().insert().into(Product).values(productToSave).execute();
+        beforeEach(async () => {
+            await dataSource.createQueryBuilder().insert().into(Product).values(productToSave).execute();
         });
 
         it("should return all the products from the data base", async () => {
@@ -129,7 +130,7 @@ describe("Products Controller (e2e)", () => {
             expect(response.status).toBe(200);
             expect(response.body).toHaveLength(2);
         })
-        
+
         it("should return products based on minPrice and maxPrice from the data base", async () => {
             const minPrice = "10";
             const maxPrice = "70";
@@ -137,6 +138,129 @@ describe("Products Controller (e2e)", () => {
             const response = await request(app.getHttpServer()).get(`/api/products?minPrice=${minPrice}&maxPrice=${maxPrice}`);
             expect(response.status).toBe(200);
             expect(response.body).toHaveLength(expectedLength);
+        })
+    });
+
+    //GET: ~/api/products/:id
+    describe("GET /:id", () => {
+        it("should return product with a given id", async () => {
+            const { body } = await request(app.getHttpServer())
+                .post("/api/products")
+                .set("Authorization", `Bearer ${accessToken}`)
+                .send(dto);
+            const response = await request(app.getHttpServer()).get(`/api/products/${body.id}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.id).toBe(body.id);
+            expect(response.body).toMatchObject(dto);
+        })
+
+        it("should return 404 status code if the product was not found", async () => {
+            const response = await request(app.getHttpServer()).get(`/api/products/1`);
+            expect(response.status).toBe(404);
+        })
+
+        it("should return 400 status code if invalid id passed", async () => {
+            const response = await request(app.getHttpServer()).get(`/api/products/abc`);
+            expect(response.status).toBe(400);
+        })
+    })
+
+    //PUT: ~/api/products/:id
+    describe("PUT /:id", () => {
+        it("should update the product", async () => {
+            const { body } = await request(app.getHttpServer())
+                .post("/api/products")
+                .set("Authorization", `Bearer ${accessToken}`)
+                .send(dto);
+            
+            const response = await request(app.getHttpServer())
+            .put(`/api/products/${body.id}`)
+            .set("Authorization", `Bearer ${accessToken}`)
+            .send({title:"updated"});
+
+            expect(response.status).toBe(200);
+            expect(response.body.title).toBe("updated");
+        })
+
+        it("should return 400 status code if title was less than 2 characters", async () => {
+            const { body } = await request(app.getHttpServer())
+                .post("/api/products")
+                .set("Authorization", `Bearer ${accessToken}`)
+                .send(dto);
+            
+            const response = await request(app.getHttpServer())
+            .put(`/api/products/${body.id}`)
+            .set("Authorization", `Bearer ${accessToken}`)
+            .send({title:"u"});
+
+            expect(response.status).toBe(400);
+        })
+
+        it("should return 404 status code if the product was not found", async () => {
+            
+            const response = await request(app.getHttpServer())
+            .put(`/api/products/1`)
+            .set("Authorization", `Bearer ${accessToken}`)
+            .send({title:"updated"});
+
+            expect(response.status).toBe(404);
+            expect(response.body).toMatchObject({message:"product not found"});
+        })
+
+        it("should return 400 status code if invalid id passed", async () => {
+            
+            const response = await request(app.getHttpServer())
+            .put(`/api/products/abc`)
+            .set("Authorization", `Bearer ${accessToken}`)
+            .send({title:"updated"});
+
+            expect(response.status).toBe(400);
+        })
+    });
+
+    //DELETE: ~/api/products/:id
+    describe("DELETE /:id",()=>{
+        it("should delete product with the givin id",async()=>{
+            const { body } = await request(app.getHttpServer())
+                .post("/api/products")
+                .set("Authorization", `Bearer ${accessToken}`)
+                .send(dto);
+
+            const response = await request(app.getHttpServer())
+                .delete(`/api/products/${body.id}`)
+                .set("Authorization", `Bearer ${accessToken}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body).toMatchObject({message:"product is deleted successfully"})
+            
+
+        })
+        it("should return 401 status code if no token provided",async()=>{
+
+            const response = await request(app.getHttpServer())
+                .delete(`/api/products/1`)
+    
+            expect(response.status).toBe(401);
+        })
+
+        it("should return 404 status code if product is not found",async()=>{
+
+            const response = await request(app.getHttpServer())
+                .delete(`/api/products/1`)
+                .set("Authorization", `Bearer ${accessToken}`);
+
+            expect(response.status).toBe(404);
+            expect(response.body).toMatchObject({message:"product not found"})
+        })
+
+        it("should return 400 status code if invalid id passed",async()=>{
+
+            const response = await request(app.getHttpServer())
+                .delete(`/api/products/abc`)
+                .set("Authorization", `Bearer ${accessToken}`);
+
+            expect(response.status).toBe(400);
         })
     })
 })

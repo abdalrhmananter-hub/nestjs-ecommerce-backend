@@ -74,14 +74,15 @@ export class ProductsController {
    ) {
       return this.productsService.getAll(title,minPrice,maxPrice);
    }
-   //GET: ~/api/products/:id
 
+   //GET: ~/api/products/:id
    @Get(":id")
    @SkipThrottle()
    public getSingleProduct(@Param("id", ParseIntPipe) id: number) {
       return this.productsService.getOneBy(id);
    }
 
+   //PUT: ~/api/products/:id
    @Put(":id")
    @Roles(UserType.ADMIN)
    @UseGuards(AuthRolesGuard)
@@ -90,6 +91,7 @@ export class ProductsController {
       return this.productsService.updateOneBy(id, body);
    }
 
+   //DELETE: ~/api/products/:id
    @Delete(":id")
    @Roles(UserType.ADMIN)
    @UseGuards(AuthRolesGuard)
