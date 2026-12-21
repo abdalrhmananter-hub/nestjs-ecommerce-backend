@@ -13,8 +13,10 @@ import { MailModule } from './mail/mail.module';
 import { LoggerMiddlware } from './utils/middlewares/logger.middleware';
 import {ThrottlerModule,ThrottlerGuard} from '@nestjs/throttler';
 import { dataSourceOptions } from '../db/data-source';
+import { AppContoller } from './app.contoller';
 
 @Module({
+  controllers:[AppContoller],
   imports: [ProductsModule,
     ReviewsModule,
     UploadsModule,
@@ -24,7 +26,7 @@ import { dataSourceOptions } from '../db/data-source';
 
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: `.env.${process.env.NODE_ENV}`
+      envFilePath: process.env.NODE_ENV !=='production' ? `.env.${process.env.NODE_ENV}`:".env"
     }),
     ThrottlerModule.forRoot([
       {
