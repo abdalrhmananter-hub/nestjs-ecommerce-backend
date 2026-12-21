@@ -35,7 +35,7 @@ export class ReviewsController {
         return this.reviewsService.getAll(pageNumber,reviewPerPage);
     }
 
-    //Post: ~/api/reviews/:productId
+    //POST: ~/api/reviews/:productId
     @Post(":productId")
     @Roles(UserType.ADMIN, UserType.NORMAL_USER)
     @UseGuards(AuthRolesGuard)

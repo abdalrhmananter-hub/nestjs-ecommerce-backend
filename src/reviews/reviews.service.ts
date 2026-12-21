@@ -38,7 +38,9 @@ export class ReviewsService{
             comment:result.comment,
             createdAt:result.createdAt,
             userId:user.id,
-            productId:product.id
+            productId:product.id,
+            rating :result.rating
+            
         }
 
        }

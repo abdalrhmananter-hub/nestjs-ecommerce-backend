@@ -1,5 +1,5 @@
 
-import { Column, PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn, Entity, OneToMany } from "typeorm";
+import { Column, PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn, Entity, OneToMany, Unique } from "typeorm";
 import { CURRENT_TIMESTAMP } from "../utils/constants";
 import { Product } from "../products/product.entity";
 import { Review } from "../reviews/review.entity";
@@ -15,6 +15,7 @@ export class User {
     @Column({type:'varchar',length:'150',nullable:true})
     username: string;
 
+   
     @Column({type:'varchar',length:"250",unique:true})
     email: string;
 
