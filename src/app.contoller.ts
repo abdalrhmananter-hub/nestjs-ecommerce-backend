@@ -1,9 +1,8 @@
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get, Redirect } from "@nestjs/common";
 
 @Controller()
-export class AppContoller{
+export class AppContoller {
     @Get('/')
-    public getHome(){
-        return "Your app is working";
-    }
+    @Redirect('/swagger', 302)
+    public getHome() {}
 }
