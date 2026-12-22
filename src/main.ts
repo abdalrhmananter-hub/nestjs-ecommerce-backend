@@ -29,7 +29,8 @@ async function bootstrap() {
   const swagger = new DocumentBuilder()
     .setTitle("Nestjs Ecommerce App - App API")
     .setDescription("The API Description")
-    .addServer("http://localhost:3000")
+    .addServer('https://nestjs-ecommerce-backend-kappa.vercel.app', 'Production')
+    .addServer('http://localhost:3000', 'Local Development')
     .setTermsOfService("http://localhost:3000/terms-of-service")
     .setLicense("MIT", "https://google.com")
     .setVersion("1.0")
@@ -38,7 +39,7 @@ async function bootstrap() {
     .build();
 
   const documentation = SwaggerModule.createDocument(app, swagger);
-  
+
   //http://localhost:3000/swagger
   SwaggerModule.setup('swagger', app, documentation, {
     customCssUrl:
