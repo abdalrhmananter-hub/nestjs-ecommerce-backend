@@ -8,7 +8,7 @@ import { diskStorage } from "multer";
     imports:[MulterModule.register(
         {
         storage: diskStorage({
-            destination:'./images',
+            destination:process.env.VERCEL ? '/tmp/images' : './images',
             filename:(req,file,cb)=>{
                 const prefix = `${Date.now()}-${Math.round(Math.random()*100000)}`;
                 const filename= `${prefix}-${file.originalname}`

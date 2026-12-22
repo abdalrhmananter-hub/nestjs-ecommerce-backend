@@ -31,7 +31,7 @@ import { MailService } from "../mail/mail.service";
     MulterModule.register(
         {
                 storage: diskStorage({
-                    destination:'./images/users',
+                    destination:process.env.VERCEL ? '/tmp/images/users' : './images/users',
                     filename:(req,file,cb)=>{
                         const prefix = `${Date.now()}-${Math.round(Math.random()*1000000)}`;
                         const filename = `${prefix}-${file.originalname}`;
