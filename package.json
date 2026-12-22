@@ -5,7 +5,9 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
@@ -20,10 +22,10 @@
     "test:cov": "cross-env NODE_ENV=test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
     "test:debug": "cross-env NODE_ENV=test node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "cross-env NODE_ENV=test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --maxWorkers=1",
-    "typeorm":"npm run build && npx typeorm -d dist/db/data-source.js",
-    "migration:generate":"npm run typeorm -- migration:generate",
-    "migration:run":"npm run typeorm -- migration:run",
-    "migration:revert":"npm run typeorm -- migration:revert"
+    "typeorm": "npm run build && npx typeorm -d dist/db/data-source.js",
+    "migration:generate": "npm run typeorm -- migration:generate",
+    "migration:run": "npm run typeorm -- migration:run",
+    "migration:revert": "npm run typeorm -- migration:revert"
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^4.0.0",
@@ -50,10 +52,10 @@
     "typeorm": "^1.1.3"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.0",
+    "@nestjs/cli": "^11.0.24",
     "@nestjs/mau": "^0.2.6",
-    "@nestjs/schematics": "^12.0.0",
-    "@nestjs/testing": "^12.0.1",
+    "@nestjs/schematics": "^11.1.0",
+    "@nestjs/testing": "^11.2.14",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
